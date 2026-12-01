@@ -657,7 +657,7 @@ test('empty() race conditions', t => {
   })
 
   t.test('getConnection returns a dead connection when dead list is out of sync', t => {
-    const pool = new ClusterConnectionPool({ Connection: HttpConnection })
+    const pool = new ClusterConnectionPool({ Connection: HttpConnection, resurrectStrategy: 'none' })
     pool.addConnection(['http://localhost:9200/', 'http://localhost:9201/'])
     for (const c of pool.connections) c.status = BaseConnection.statuses.DEAD
     pool.dead = [pool.connections[0].id]
