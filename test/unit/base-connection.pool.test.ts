@@ -9,6 +9,7 @@ import {
   BaseConnectionPool,
   BaseConnection,
   HttpConnection,
+  UndiciConnection,
   Connection,
   Diagnostic,
   errors
@@ -51,15 +52,13 @@ test('API', t => {
     t.end()
   })
 
-  t.test('addConnection should close dropped duplicates within a batch', t => {
-    const closed: Connection[] = []
-    class TrackingConnection extends HttpConnection {
-      async close (): Promise<void> { closed.push(this) }
-    }
-    const pool = new BaseConnectionPool({ Connection: TrackingConnection })
+  t.test('addConnection should not close a shared agent when dropping a batch duplicate', t => {
+    let closes = 0
+    const sharedAgent = { close: async () => { closes++ } } as any
+    const pool = new BaseConnectionPool({ Connection: UndiciConnection, agent: () => sharedAgent })
     pool.addConnection(['http://localhost:9200', 'http://localhost:9200/'])
-    t.equal(closed.length, 1)
-    t.not(closed[0], pool.connections[0])
+    t.equal(pool.size, 1)
+    t.equal(closes, 0)
     t.end()
   })
 
