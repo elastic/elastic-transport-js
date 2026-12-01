@@ -43,6 +43,14 @@ test('API', t => {
     t.end()
   })
 
+  t.test('addConnection should drop duplicate ids within a batch', t => {
+    const pool = new BaseConnectionPool({ Connection: HttpConnection })
+    pool.addConnection(['http://localhost:9200', 'http://localhost:9200/'])
+    t.equal(pool.size, 1)
+    t.equal(pool.connections[0].id, 'http://localhost:9200/')
+    t.end()
+  })
+
   t.test('addConnection should throw with two connections with the same id', t => {
     const pool = new BaseConnectionPool({ Connection: HttpConnection })
     const href = 'http://localhost:9200/'
