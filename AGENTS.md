@@ -32,6 +32,10 @@ Never defer a fix for anything that can cause unbounded memory or CPU use (infin
 1. Make changes to `src/**/*.ts` files
 2. Run `npm test` (which will also rebuild all code changes first) to verify all tests pass
 
+## Connection lifecycle
+
+`Connection.close()` closes its agent/pool, which a function `agent` option may share across connections. Only close connections the pool owns exclusively; leave unused discarded instances to GC.
+
 ## OS Compatibility
 
 All code in `src/` and `test/`, and any scripts run by `npm` that are defined in package.json, must be runnable with equivalent results on Linux, MacOS and Windows. For example, running the following scripts using `npm run`:
