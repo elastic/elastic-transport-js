@@ -31,10 +31,41 @@ Never defer a fix for anything that can cause unbounded memory or CPU use (infin
 
 1. Make changes to `src/**/*.ts` files
 2. Run `npm test` (which will also rebuild all code changes first) to verify all tests pass
+3. Single test: `npm run build && npx tap test/unit/<file>.test.ts` (tests import built `lib/` via root `index.js`).
 
-## Connection lifecycle
+Build notes:
 
-`Connection.close()` closes its agent/pool, which a function `agent` option may share across connections. Only close connections the pool owns exclusively; leave unused discarded instances to GC.
+- `prebuild` runs lint, so lint errors block tests. Lint covers `src/` only.
+- `lib/`, `esm/`, `src/version.generated.ts` are generated; never hand-edit.
+- New public exports: update `src/index.ts`, root `index.d.ts`, `test/unit/commonjs-import.test.ts` and `test/unit/esm-import.test.mjs`.
+- ESM relative imports need `.js` extensions. Load `undici` lazily.
+- Every file needs the Apache SPDX license header (`npm run license-header`).
+- Keep devDependency versions pinned exactly.
+- Supported: Node >= 20 (CI: 20/22/24/25 on Linux/macOS/Windows) and Bun (`npm run test:unit-bun`). Don't use APIs missing from Node 20.
+
+## Compatibility
+
+- `@elastic/elasticsearch` (8.x and 9.x) reads the symbols in `src/symbols.ts` and the `Transport` fields keyed by them. Never rename or remove them, or any export.
+- Behavior can differ between the 8.x and 9.x branches; fixes get backported, so verify per branch.
+- Put new cross-cutting request behavior in `src/middleware/`, not in `Transport.request`.
+- Per-request options must behave and validate like the constructor options. Test both paths.
+- The request path and pool `getConnection` are hot paths (benchmarked on PRs). Avoid extra allocations, awaits and deep merges.
+
+## Request and error invariants
+
+- Stream bodies are never retried (`maxRetries` forced to 0). Keep `content-length` correct after any body transform.
+- A timed-out node is marked dead even when `retryOnTimeout` is false.
+- Never leak credentials into errors, logs, diagnostics or OTel spans. Error `meta` goes through redaction.
+- All errors extend `ElasticsearchClientError`. Messages are non-empty strings; preserve `cause`. An already-aborted signal rejects with `RequestAbortedError`.
+- Undici: decode bodies from the concatenated buffer (per-chunk decode corrupts multi-byte chars). Destroy response bodies on error/abort. Keep `reset: false`.
+- Enforce `maxResponseSize`/`maxCompressedResponseSize` on streamed bytes, not only on `content-length`.
+- Inputs to fuzz-check mentally: `__proto__` keys, `%` in URL credentials, cyclic objects in redaction, URL path prefixes.
+
+## Connection pools
+
+- `getConnection` must return a live connection while any exist; the dead list must stay consistent with the connections.
+- `Connection.close()` closes its agent/pool, which a function `agent` option may share across connections. Only close connections the pool owns exclusively; leave unused discarded instances to GC.
+- Pool changes need property tests. A fix for a known bug flips its `todo` property test to enabled.
 
 ## OS Compatibility
 
