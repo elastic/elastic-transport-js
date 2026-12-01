@@ -226,3 +226,34 @@ test('CloudConnectionPool always returns its single connection', async () => awa
   pool.addConnection(`http://${host}:9200`)
   assert.equal(pool.getConnection(getOpts), pool.connections[0])
 }))
+
+// equivalent spellings of the same URL normalize to one id
+const urlVariants = gs.tuples(hostname, port, gs.sampledFrom(['', '/'])).map(([h, p, s]) => `http://${h}:${p}${s}`)
+
+test('BaseConnectionPool addConnection batch dedupes equivalent URLs', async () => await hegel.test(tc => {
+  const pool = new BaseConnectionPool({ Connection: BaseConnection })
+  const urls = tc.draw(gs.arrays(urlVariants, { minSize: 1, maxSize: 8 }))
+  pool.addConnection(urls)
+  const ids = [...new Set(urls.map(u => new URL(u).href))]
+  assert.deepEqual(pool.connections.map(c => c.id), ids)
+}))
+
+test('BaseConnectionPool addConnection batch never closes a shared agent', async () => await hegel.test(tc => {
+  let closes = 0
+  class SharedAgentConnection extends BaseConnection {
+    async close () { closes++ }
+  }
+  const pool = new BaseConnectionPool({ Connection: SharedAgentConnection })
+  pool.addConnection(tc.draw(gs.arrays(urlVariants, { minSize: 1, maxSize: 8 })))
+  assert.equal(closes, 0)
+}))
+
+test('ClusterConnectionPool getConnection returns a connection even when the dead list is out of sync', async () => await hegel.test(tc => {
+  const pool = new ClusterConnectionPool({ Connection: BaseConnection, resurrectStrategy: 'none' })
+  pool.addConnection(tc.draw(hostUrls))
+  for (const c of pool.connections) c.status = tc.draw(gs.sampledFrom(['alive', 'dead']))
+  pool.dead = tc.draw(gs.subsequences(pool.connections)).map(c => c.id)
+  const conn = pool.getConnection(getOpts)
+  assert.ok(pool.connections.includes(conn), 'getConnection returned null with connections present')
+  if (pool.connections.some(c => c.status === 'alive')) assert.equal(conn.status, 'alive')
+}))

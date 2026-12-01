@@ -9,6 +9,7 @@ import {
   BaseConnectionPool,
   BaseConnection,
   HttpConnection,
+  UndiciConnection,
   Connection,
   Diagnostic,
   errors
@@ -40,6 +41,24 @@ test('API', t => {
     pool.addConnection(href)
     t.ok(pool.connections.find(c => c.id === href) instanceof HttpConnection)
     t.same(pool.connections.find(c => c.id === href)?.headers, { authorization: 'Basic Zm9vOmJhcg==' })
+    t.end()
+  })
+
+  t.test('addConnection should drop duplicate ids within a batch', t => {
+    const pool = new BaseConnectionPool({ Connection: HttpConnection })
+    pool.addConnection(['http://localhost:9200', 'http://localhost:9200/'])
+    t.equal(pool.size, 1)
+    t.equal(pool.connections[0].id, 'http://localhost:9200/')
+    t.end()
+  })
+
+  t.test('addConnection should not close a shared agent when dropping a batch duplicate', t => {
+    let closes = 0
+    const sharedAgent = { close: async () => { closes++ } } as any
+    const pool = new BaseConnectionPool({ Connection: UndiciConnection, agent: () => sharedAgent })
+    pool.addConnection(['http://localhost:9200', 'http://localhost:9200/'])
+    t.equal(pool.size, 1)
+    t.equal(closes, 0)
     t.end()
   })
 
