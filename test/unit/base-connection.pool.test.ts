@@ -51,6 +51,18 @@ test('API', t => {
     t.end()
   })
 
+  t.test('addConnection should close dropped duplicates within a batch', t => {
+    const closed: Connection[] = []
+    class TrackingConnection extends HttpConnection {
+      async close (): Promise<void> { closed.push(this) }
+    }
+    const pool = new BaseConnectionPool({ Connection: TrackingConnection })
+    pool.addConnection(['http://localhost:9200', 'http://localhost:9200/'])
+    t.equal(closed.length, 1)
+    t.not(closed[0], pool.connections[0])
+    t.end()
+  })
+
   t.test('addConnection should throw with two connections with the same id', t => {
     const pool = new BaseConnectionPool({ Connection: HttpConnection })
     const href = 'http://localhost:9200/'

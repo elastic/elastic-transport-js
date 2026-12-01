@@ -159,6 +159,7 @@ export default class BaseConnectionPool {
         const created = this.createConnection(conn)
         // drop duplicates within the batch (e.g. 'http://h:9200' and 'http://h:9200/')
         if (!connections.some(c => c.id === created.id)) connections.push(created)
+        else created.close().catch(/* istanbul ignore next */() => {})
       }
       return this.update([...this.connections, ...connections])
     } else {
