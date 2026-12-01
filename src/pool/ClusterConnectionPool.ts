@@ -255,7 +255,7 @@ export default class ClusterConnectionPool extends BaseConnectionPool {
       context: opts.context
     })
 
-    const noAliveConnections = this.size === this.dead.length
+    const noAliveConnections = !this.connections.some(c => c.status === BaseConnection.statuses.ALIVE)
 
     // TODO: can we cache this?
     const connections = []
