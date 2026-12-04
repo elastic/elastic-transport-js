@@ -49,7 +49,7 @@ export interface OpenTelemetryOptions {
  * License: Apache-2.0
  *
  * Copy this small part of @opentelemetry/core that is being used to: avoid
- * an unnecessary dep, and to avoid issues with @opentelemery/core having a
+ * an unnecessary dep, and to avoid issues with @opentelemetry/core having a
  * strict version range dep on @opentelemetry/api.
  */
 const SUPPRESS_TRACING_KEY = createContextKey('OpenTelemetry SDK Context Key SUPPRESS_TRACING')

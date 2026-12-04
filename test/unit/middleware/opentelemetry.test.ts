@@ -6,7 +6,6 @@
 import { test } from 'tap'
 import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import opentelemetry, { Context, ROOT_CONTEXT, SpanStatusCode } from '@opentelemetry/api'
-import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } from '@opentelemetry/core';
 import { OpenTelemetryMiddleware } from '../../../src/middleware/OpenTelemetry'
 import { MiddlewareContext, MiddlewareName, MiddlewarePriority } from '../../../src/middleware/types'
 import { TransportRequestParams } from '../../../src/Transport'
@@ -88,7 +87,7 @@ test('OpenTelemetryMiddleware', async t => {
   t.before(() => {
     exporter = new InMemorySpanExporter()
     provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
-    opentelemetry.trace.setGlobalTracerProvider(provider);
+    opentelemetry.trace.setGlobalTracerProvider(provider)
     opentelemetry.context.setGlobalContextManager(new SyncContextManager().enable() as any)
   })
 
