@@ -12,7 +12,8 @@ import * as http from 'node:http'
 import intoStream from 'into-stream'
 import { test } from 'tap'
 import FakeTimers from '@sinonjs/fake-timers'
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { trace } from '@opentelemetry/api'
+import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import {
   Transport,
   Serializer,
@@ -2917,16 +2918,18 @@ test('redaction does not get leaked to original object', async t => {
 
 test('OpenTelemetry', t => {
   let processor: SimpleSpanProcessor
-  let provider: BasicTracerProvider
+  let provider: TracerProvider
   let exporter: InMemorySpanExporter
 
   t.before(() => {
     exporter = new InMemorySpanExporter()
-    processor = new SimpleSpanProcessor(exporter)
-    provider = new BasicTracerProvider({
+    processor = new SimpleSpanProcessor({ exporter })
+    provider = new TracerProvider({
       spanProcessors: [processor]
     })
-    provider.register()
+    trace.setGlobalTracerProvider(provider)
+    // Note: No propagator or context manager is being registered here.
+    // Current tests don't require them.
   })
 
   t.afterEach(async () => {

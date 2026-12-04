@@ -9,7 +9,8 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 import * as hegel from '@hegeldev/hegel'
 import * as gs from '@hegeldev/hegel/generators'
 import { Transport, BaseConnection, ClusterConnectionPool, WeightedConnectionPool, errors } from '../../index.js'
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { trace } from '@opentelemetry/api'
+import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import { json, jsonObject } from './gen.mjs'
 
 // one scripted outcome per connection attempt: an HTTP response or a thrown error
@@ -179,7 +180,10 @@ test('productCheck rejects exactly the 2xx responses from other products', async
 }))
 
 const exporter = new InMemorySpanExporter()
-new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }).register()
+const tracerProvider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+trace.setGlobalTracerProvider(tracerProvider)
+// Note: No propagator or context manager is being registered here.
+// Current tests don't seem to require them.
 
 // string literals of a JSON value, excluding any that also occur inside a key
 function literals (v, keys = []) {

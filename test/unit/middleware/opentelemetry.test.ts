@@ -4,7 +4,7 @@
  */
 
 import { test } from 'tap'
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { TracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import opentelemetry, { Context, ROOT_CONTEXT, SpanStatusCode } from '@opentelemetry/api'
 import { OpenTelemetryMiddleware } from '../../../src/middleware/OpenTelemetry'
 import { MiddlewareContext, MiddlewareName, MiddlewarePriority } from '../../../src/middleware/types'
@@ -82,12 +82,12 @@ async function runErr (mw: OpenTelemetryMiddleware, ctx: MiddlewareContext, erro
 
 test('OpenTelemetryMiddleware', async t => {
   let exporter: InMemorySpanExporter
-  let provider: BasicTracerProvider
+  let provider: TracerProvider
 
   t.before(() => {
     exporter = new InMemorySpanExporter()
-    provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
-    provider.register()
+    provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+    opentelemetry.trace.setGlobalTracerProvider(provider)
     opentelemetry.context.setGlobalContextManager(new SyncContextManager().enable() as any)
   })
 
@@ -163,7 +163,7 @@ test('OpenTelemetryMiddleware', async t => {
     const es = spans.find(s => s.name === 'search')
     const http = spans.find(s => s.name === 'http')
     t.ok(es != null && http != null, 'both spans exported')
-    t.equal(http?.parentSpanId, es?.spanContext().spanId, 'http span nests under the ES span')
+    t.equal(http?.parentSpanContext?.spanId, es?.spanContext().spanId, 'http span nests under the ES span')
   })
 
   await t.test('records exception and error status on failure', async t => {
