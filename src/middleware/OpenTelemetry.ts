@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import opentelemetry, { Attributes, Exception, Span, SpanKind, SpanStatusCode, Tracer } from '@opentelemetry/api'
-import { suppressTracing } from '@opentelemetry/core'
+import type { Attributes, Context, Exception, Span, Tracer } from '@opentelemetry/api'
+import { trace, context, createContextKey, SpanKind, SpanStatusCode } from '@opentelemetry/api'
 import { Middleware, MiddlewareContext, MiddlewareName, MiddlewareNext, MiddlewarePriority } from './types'
 import { TransportResult } from '../types'
 import { stripAuth } from '../connection/BaseConnection'
@@ -43,6 +43,20 @@ export interface OpenTelemetryOptions {
   captureSearchQuery?: boolean
 }
 
+/**
+ * `suppressTracing` is from @opentelemetry/core
+ * https://github.com/open-telemetry/opentelemetry-js/blob/main/packages/opentelemetry-core/src/trace/suppress-tracing.ts
+ * License: Apache-2.0
+ *
+ * Copy this small part of @opentelemetry/core that is being used to: avoid
+ * an unnecessary dep, and to avoid issues with @opentelemetry/core having a
+ * strict version range dep on @opentelemetry/api.
+ */
+const SUPPRESS_TRACING_KEY = createContextKey('OpenTelemetry SDK Context Key SUPPRESS_TRACING')
+function suppressTracing (context: Context): Context {
+  return context.setValue(SUPPRESS_TRACING_KEY, true)
+}
+
 function isStream (body: unknown): boolean {
   return body != null && typeof (body as any).pipe === 'function'
 }
@@ -56,7 +70,7 @@ export class OpenTelemetryMiddleware implements Middleware {
   private readonly serializer: Serializer
 
   constructor (transportOptions: OpenTelemetryOptions) {
-    this.tracer = opentelemetry.trace.getTracer('@elastic/transport', transportVersion)
+    this.tracer = trace.getTracer('@elastic/transport', transportVersion)
     this.transportOptions = transportOptions
     this.serializer = new Serializer()
   }
@@ -68,7 +82,7 @@ export class OpenTelemetryMiddleware implements Middleware {
       return await next()
     }
 
-    let otelContext = opentelemetry.context.active()
+    let otelContext = context.active()
     if (otelOptions.suppressInternalInstrumentation ?? false) {
       otelContext = suppressTracing(otelContext)
     }
