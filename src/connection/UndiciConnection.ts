@@ -5,7 +5,6 @@
 
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
 
-import Debug from 'debug'
 import buffer from 'node:buffer'
 import BaseConnection, {
   ConnectionOptions,
@@ -26,8 +25,8 @@ import {
 } from '../errors'
 import { UndiciAgentOptions } from '../types'
 import { kCaFingerprint } from '../symbols'
+import debug from '../debug'
 
-const debug = Debug('elasticsearch')
 const INVALID_PATH_REGEX = /[^\u0021-\u00ff]/
 const MAX_BUFFER_LENGTH = buffer.constants.MAX_LENGTH
 const MAX_STRING_LENGTH = buffer.constants.MAX_STRING_LENGTH

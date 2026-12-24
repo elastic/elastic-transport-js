@@ -9,11 +9,9 @@ import BaseConnectionPool, {
   defaultNodeFilter
 } from './BaseConnectionPool'
 import assert from 'node:assert'
-import Debug from 'debug'
 import { Connection, BaseConnection, ConnectionOptions } from '../connection'
 import { nodeFilterFn } from '../types'
-
-const debug = Debug('elasticsearch')
+import debug from '../debug'
 
 export interface ResurrectOptions {
   now: number

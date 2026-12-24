@@ -5,7 +5,6 @@
 
 import { URL } from 'node:url'
 import { ConnectionOptions as TlsConnectionOptions } from 'node:tls'
-import Debug from 'debug'
 import Diagnostic from '../Diagnostic'
 import { kCaFingerprint } from '../symbols'
 import {
@@ -24,8 +23,7 @@ import {
   nodeSelectorFn
 } from '../types'
 import { ConfigurationError } from '../errors'
-
-const debug = Debug('elasticsearch')
+import debug from '../debug'
 
 type AddConnectionOptions = string | ConnectionOptions
 export interface ConnectionPoolOptions {

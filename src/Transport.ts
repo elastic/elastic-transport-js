@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import Debug from 'debug'
 import os from 'node:os'
 import * as http from 'node:http'
 import zlib from 'node:zlib'
@@ -70,9 +69,9 @@ import { setTimeout } from 'node:timers/promises'
 import { MiddlewareEngine, DefaultHeaders, Compression, ProductCheck, OpenTelemetryMiddleware, type OpenTelemetryOptions, MiddlewareContext } from './middleware'
 import { transportVersion } from './version.generated'
 import { shouldSerialize, isStream, lowerCaseHeaders } from './utils'
+import debug from './debug'
 
 const nodeVersion = process.versions.node
-const debug = Debug('elasticsearch')
 const unzip = promisify(zlib.unzip)
 
 const userAgent = `elastic-transport-js/${transportVersion} (${os.platform()} ${os.release()}-${os.arch()}; Node.js ${process.version})` // eslint-disable-line
