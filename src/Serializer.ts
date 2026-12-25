@@ -4,12 +4,10 @@
  */
 
 import { stringify } from 'node:querystring'
-import Debug from 'debug'
 import sjson from 'secure-json-parse'
 import { SerializationError, DeserializationError } from './errors'
 import { kJsonOptions } from './symbols'
-
-const debug = Debug('elasticsearch')
+import debug from './debug'
 
 /** Number of bytes per IEEE-754 float32 value */
 const FLOAT32_BYTES = 4
