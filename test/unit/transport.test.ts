@@ -3046,6 +3046,31 @@ test('OpenTelemetry', t => {
     server.stop()
   })
 
+  t.test('self-managed cluster name', async t => {
+    t.plan(1)
+
+    function handler (_req: http.IncomingMessage, res: http.ServerResponse) {
+      res.setHeader('Elastic-Cluster-Name', 'onprem-cluster-01')
+      res.end('ok')
+    }
+
+    const [{ port }, server] = await buildServer(handler)
+    const pool = new WeightedConnectionPool({ Connection: UndiciConnection })
+    pool.addConnection(`http://localhost:${port}`)
+    const transport = new Transport({ connectionPool: pool })
+
+    await transport.request({
+      path: '/hello3',
+      method: 'GET',
+      meta: { name: 'hello.3' },
+    })
+
+    const span = exporter.getFinishedSpans().find(s => s.name === 'hello.3')
+    t.equal(span?.attributes['db.namespace'], 'onprem-cluster-01')
+
+    server.stop()
+  })
+
   t.test('span records error state', async t => {
     t.plan(3)
 
