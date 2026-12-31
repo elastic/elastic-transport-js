@@ -150,6 +150,48 @@ test('OpenTelemetryMiddleware', async t => {
     t.equal(span.attributes['elasticsearch.node.name'], 'instance-1')
   })
 
+  async function clusterNameFor (headers: Record<string, string>): Promise<unknown> {
+    const mw = new OpenTelemetryMiddleware({ enabled: true })
+    await runOk(mw, createContext(), createResult({ headers }))
+    return exporter.getFinishedSpans()[0].attributes['db.namespace']
+  }
+
+  await t.test('records the self-managed cluster name from elastic-cluster-name', async t => {
+    t.equal(await clusterNameFor({ 'elastic-cluster-name': 'onprem-cluster-01' }), 'onprem-cluster-01')
+  })
+
+  await t.test('prefers x-found-handling-cluster when both cluster headers are present', async t => {
+    t.equal(await clusterNameFor({
+      'x-found-handling-cluster': 'cloud-cluster-01',
+      'elastic-cluster-name': 'onprem-cluster-01'
+    }), 'cloud-cluster-01')
+  })
+
+  await t.test('falls back to elastic-cluster-name when x-found-handling-cluster is empty', async t => {
+    t.equal(await clusterNameFor({
+      'x-found-handling-cluster': '',
+      'elastic-cluster-name': 'onprem-cluster-01'
+    }), 'onprem-cluster-01')
+  })
+
+  await t.test('omits db.namespace when no cluster header is present', async t => {
+    t.equal(await clusterNameFor({}), undefined)
+  })
+
+  await t.test('omits db.namespace when both cluster headers are empty', async t => {
+    t.equal(await clusterNameFor({ 'x-found-handling-cluster': '', 'elastic-cluster-name': '' }), undefined)
+  })
+
+  await t.test('records the self-managed cluster name on a failed response', async t => {
+    const mw = new OpenTelemetryMiddleware({ enabled: true })
+    await runErr(mw, createContext(), new (class extends Error { name = 'ResponseError' })('not found'), createResult({
+      statusCode: 404,
+      headers: { 'elastic-cluster-name': 'onprem-cluster-01' }
+    }))
+
+    t.equal(exporter.getFinishedSpans()[0].attributes['db.namespace'], 'onprem-cluster-01')
+  })
+
   await t.test('HTTP-layer spans created during the request nest under the ES span', async t => {
     const mw = new OpenTelemetryMiddleware({ enabled: true })
     const tracer = opentelemetry.trace.getTracer('test')

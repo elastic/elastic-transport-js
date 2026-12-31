@@ -119,8 +119,15 @@ export class OpenTelemetryMiddleware implements Middleware {
       span.setAttribute('db.response.status_code', result.statusCode.toString())
     }
 
-    if (result.headers?.['x-found-handling-cluster'] != null) {
-      span.setAttribute('db.namespace', result.headers['x-found-handling-cluster'] as string)
+    // Elastic Cloud's proxy sends x-found-handling-cluster (the cluster's canonical, globally unique ID);
+    // self-managed Elasticsearch 9.6+ sends elastic-cluster-name (the configured cluster.name) when
+    // http.headers.cluster_name.enabled is set. The Cloud header takes precedence when both are present.
+    let clusterName = result.headers?.['x-found-handling-cluster']
+    if (clusterName == null || clusterName === '') {
+      clusterName = result.headers?.['elastic-cluster-name']
+    }
+    if (clusterName != null && clusterName !== '') {
+      span.setAttribute('db.namespace', clusterName as string)
     }
 
     if (result.headers?.['x-found-handling-instance'] != null) {
